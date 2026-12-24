@@ -636,6 +636,19 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+// Optional self keep-alive ping (keeps free hosts from sleeping when KEEPALIVE_URL is set).
+const KEEPALIVE_URL = process.env.KEEPALIVE_URL || '';
+if (KEEPALIVE_URL) {
+  const ping = () => {
+    try {
+      const r = http.get(KEEPALIVE_URL, res => { res.resume(); });
+      r.on('error', () => {});
+      r.setTimeout(15000, () => r.destroy());
+    } catch (_) {}
+  };
+  setInterval(ping, 4 * 60 * 1000);
+}
+
 server.listen(PORT, '0.0.0.0', () => {
   console.log('Bilal VIP keyserver listening on port ' + PORT);
   console.log('Admin page: /  (data dir: ' + DATA_DIR + ')');
