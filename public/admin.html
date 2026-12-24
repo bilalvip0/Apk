@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Bilal VIP — لوحة التحكم</title>
+<style>
+  :root {
+    --bg: #000000;
+    --card: #06110b;
+    --card2: #081810;
+    --stroke: #1e5b3e;
+    --green: #00e676;
+    --green-dark: #00c853;
+    --gold: #f5d27b;
+    --text: #f2f5f3;
+    --muted: #8fa69b;
+    --red: #ff4d6d;
+    --red-dark: #b3122c;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% 0%, rgba(0,230,118,.12), transparent 40%),
+      radial-gradient(circle at 85% 100%, rgba(0,230,118,.08), transparent 45%),
+      #000;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 18px 14px 48px; }
+  .brand { text-align: center; padding: 22px 0 14px; }
+  .logo {
+    width: 66px; height: 66px; margin: 0 auto 10px; border-radius: 18px;
+    background: linear-gradient(145deg, #00e676, #008a45);
+    display: flex; align-items: center; justify-content: center;
+    color: #001b0d; font-weight: 900; font-size: 30px;
+    box-shadow: 0 0 26px rgba(0,230,118,.35);
+  }
+  h1 { margin: 0; font-size: 25px; letter-spacing: 1px; color: var(--green); }
+  .sub { margin-top: 5px; color: var(--gold); font-size: 12px; letter-spacing: 1px; }
+  .card {
+    background: var(--card); border: 1px solid var(--stroke); border-radius: 20px;
+    padding: 16px; margin-top: 14px; box-shadow: 0 10px 26px rgba(0,0,0,.45);
+  }
+  .card h2 { margin: 0 0 12px; font-size: 16px; color: var(--gold); font-weight: 800; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
+  input[type=text], input[type=password], input[type=number], select {
+    width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--stroke);
+    background: #000; color: var(--text); font-size: 15px; outline: none; font-family: inherit;
+  }
+  select { appearance: none; -webkit-appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(0% + 16px) 50%, calc(0% + 21px) 50%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-left: 36px; }
+  input:focus, select:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,230,118,.15); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1; min-width: 130px; }
+  button {
+    border: 0; border-radius: 12px; padding: 13px 15px; font-size: 15px; font-weight: 800;
+    cursor: pointer; font-family: inherit;
+  }
+  button:disabled { opacity: .5; cursor: default; }
+  .btn-green { background: linear-gradient(90deg, var(--green-dark), var(--green)); color: #001b0d; }
+  .btn-red { background: linear-gradient(90deg, var(--red-dark), var(--red)); color: #fff; }
+  .btn-ghost { background: #04140c; color: var(--text); border: 1px solid var(--stroke); }
+  .btn-gold { background: linear-gradient(90deg, #b99245, var(--gold)); color: #1a1403; }
+  .btn-sm { padding: 8px 10px; font-size: 12px; border-radius: 9px; }
+  .full { width: 100%; margin-top: 12px; }
+  .status-box {
+    border-radius: 16px; padding: 16px; text-align: center; border: 1px solid var(--stroke);
+    background: var(--card2);
+  }
+  .status-box.on { border-color: var(--green); box-shadow: inset 0 0 30px rgba(0,230,118,.09); }
+  .status-box.off { border-color: var(--red); box-shadow: inset 0 0 30px rgba(255,77,109,.12); }
+  .status-title { font-size: 21px; font-weight: 900; margin-bottom: 5px; }
+  .status-box.on .status-title { color: var(--green); }
+  .status-box.off .status-title { color: var(--red); }
+  .status-desc { font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: var(--card2); border: 1px solid var(--stroke); border-radius: 12px; padding: 10px 6px; text-align: center; }
+  .stat b { display: block; font-size: 19px; color: var(--green); font-weight: 900; }
+  .stat span { display: block; margin-top: 3px; font-size: 10.5px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+  .chip { background: #04140c; color: var(--text); border: 1px solid var(--stroke); padding: 7px 11px; font-size: 12px; border-radius: 999px; font-weight: 700; }
+  .chip.active { background: rgba(0,230,118,.14); border-color: var(--green); color: var(--green); }
+  .key-box {
+    margin-top: 12px; padding: 13px; border-radius: 13px; border: 1px dashed var(--stroke);
+    background: #000; direction: ltr; text-align: left; font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 15px; color: var(--gold); word-break: break-all; line-height: 1.8;
+  }
+  .toolbar { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .toolbar > * { flex: 1; min-width: 120px; }
+  .key-list { margin-top: 8px; }
+  .key-item {
+    border: 1px solid var(--stroke); border-radius: 14px; padding: 12px;
+    margin-top: 10px; background: var(--card2);
+  }
+  .key-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .mono { direction: ltr; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 13px; color: var(--text); }
+  .badge { font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--stroke); }
+  .badge.active { color: var(--green); border-color: var(--green); background: rgba(0,230,118,.08); }
+  .badge.revoked { color: var(--red); border-color: var(--red); background: rgba(255,77,109,.08); }
+  .badge.expired { color: var(--gold); border-color: var(--gold); background: rgba(245,210,123,.08); }
+  .meta { margin-top: 8px; color: var(--muted); font-size: 11.5px; line-height: 1.7; }
+  .meta .dev { direction: ltr; display: inline-block; unicode-bidi: embed; color: var(--text); }
+  .actions { display: flex; gap: 7px; margin-top: 10px; flex-wrap: wrap; }
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(30px);
+    background: #04140c; border: 1px solid var(--green); color: var(--text);
+    padding: 11px 18px; border-radius: 999px; font-size: 13px; opacity: 0;
+    transition: .22s ease; pointer-events: none; z-index: 99; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.err { border-color: var(--red); }
+  .hidden { display: none !important; }
+  .hint { color: var(--muted); font-size: 11.5px; line-height: 1.6; margin-top: 8px; }
+  .logout { background: transparent; color: var(--muted); font-size: 12px; padding: 6px 10px; }
+  @media (max-width: 420px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">
+    <div class="logo">B</div>
+    <h1>BILAL VIP</h1>
+    <div class="sub">لوحة التحكم • المفاتيح والحماية</div>
+    <button class="logout hidden" id="logoutBtn">تسجيل الخروج</button>
+  </div>
+
+  <div class="card" id="loginCard">
+    <h2>دخول المشرف</h2>
+    <label for="password">كلمة سر لوحة التحكم</label>
+    <input type="password" id="password" autocomplete="current-password" placeholder="••••••••">
+    <button class="btn-green full" id="loginBtn">دخول</button>
+    <div class="hint" id="loginHint">صلاحية الدخول 12 ساعة.</div>
+  </div>
+
+  <div id="app" class="hidden">
+    <div class="card">
+      <h2>حالة التطبيق</h2>
+      <div class="status-box" id="statusBox">
+        <div class="status-title" id="statusTitle">—</div>
+        <div class="status-desc" id="statusDesc"></div>
+      </div>
+      <button class="full" id="toggleBtn">—</button>
+      <div class="stats">
+        <div class="stat"><b id="statActive">0</b><span>مفاتيح نشطة</span></div>
+        <div class="stat"><b id="statDevices">0</b><span>أجهزة مربوطة</span></div>
+        <div class="stat"><b id="statExpired">0</b><span>منتهية</span></div>
+        <div class="stat"><b id="statRevoked">0</b><span>ملغاة</span></div>
+      </div>
+      <div class="hint">عند الإيقاف يتوقف التطبيق عند كل تشغيل ويتحقق من السيرفر. التشغيل يعيده للعمل.</div>
+    </div>
+
+    <div class="card">
+      <h2>توليد مفاتيح</h2>
+      <div class="row">
+        <div>
+          <label for="keyLabel">ملاحظة (اختياري)</label>
+          <input type="text" id="keyLabel" maxlength="80" placeholder="مثال: مستخدم 1">
+        </div>
+        <div>
+          <label for="keyCount">عدد المفاتيح</label>
+          <input type="number" id="keyCount" min="1" max="50" value="1">
+        </div>
+      </div>
+
+      <label for="keyDuration">مدة الصلاحية (0 = دائم)</label>
+      <div class="row">
+        <div style="flex:0 0 110px;min-width:90px;">
+          <input type="number" id="keyDuration" min="0" max="9999" value="0" inputmode="numeric">
+        </div>
+        <div>
+          <select id="keyUnit">
+            <option value="hours" selected>ساعات</option>
+            <option value="days">أيام</option>
+            <option value="weeks">أسابيع</option>
+            <option value="months">أشهر</option>
+          </select>
+        </div>
+      </div>
+      <div class="chips" id="durationPresets">
+        <button type="button" class="chip" data-value="1" data-unit="hours">ساعة</button>
+        <button type="button" class="chip" data-value="6" data-unit="hours">6 ساعات</button>
+        <button type="button" class="chip" data-value="12" data-unit="hours">12 ساعة</button>
+        <button type="button" class="chip" data-value="24" data-unit="hours">24 ساعة</button>
+        <button type="button" class="chip" data-value="7" data-unit="days">7 أيام</button>
+        <button type="button" class="chip" data-value="30" data-unit="days">30 يوم</button>
+        <button type="button" class="chip" data-value="0" data-unit="days">دائم</button>
+      </div>
+
+      <label for="maxDevices">عدد الأجهزة المسموحة لكل مفتاح (0 = بلا حد)</label>
+      <input type="number" id="maxDevices" min="0" max="100" value="1" inputmode="numeric">
+      <div class="hint">1 = جهاز واحد فقط، وأكبر من 1 = يستعمل المفتاح على هذا العدد من الأجهزة. 0 = أي عدد من الأجهزة.</div>
+
+      <button class="btn-gold full" id="genBtn">توليد المفاتيح</button>
+      <div class="key-box hidden" id="newKeysBox"></div>
+      <button class="btn-ghost full hidden" id="copyNewBtn">نسخ المفاتيح الجديدة</button>
+    </div>
+
+    <div class="card">
+      <h2>المفاتيح المولدة</h2>
+      <div class="toolbar">
+        <input type="text" id="searchKeys" placeholder="بحث بالملاحظة أو آخر 4 رموز...">
+        <select id="filterStatus">
+          <option value="all">الكل</option>
+          <option value="active">نشط</option>
+          <option value="revoked">ملغى</option>
+          <option value="expired">منتهي</option>
+        </select>
+      </div>
+      <div class="key-list" id="keyList"></div>
+      <div class="hint hidden" id="emptyKeys">لا توجد مفاتيح بعد.</div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+(function () {
+  var csrf = '';
+  var newKeys = [];
+  var allKeys = [];
+  var toastTimer = null;
+
+  function $(id) { return document.getElementById(id); }
+  function toast(msg, isErr) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.className = 'toast show' + (isErr ? ' err' : '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.className = 'toast'; }, 2400);
+  }
+  function api(path, opts) {
+    opts = opts || {};
+    var headers = opts.headers || {};
+    if (opts.body !== undefined) headers['Content-Type'] = 'application/json';
+    if (csrf) headers['X-CSRF-Token'] = csrf;
+    return fetch(path, {
+      method: opts.method || 'GET',
+      headers: headers,
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      credentials: 'same-origin'
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (data) {
+        if (!r.ok) {
+          var err = new Error(data.error || ('http_' + r.status));
+          err.status = r.status;
+          throw err;
+        }
+        return data;
+      });
+    });
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function fmtDate(s) {
+    if (!s) return '—';
+    try {
+      var d = new Date(s);
+      return d.toLocaleString('ar', { dateStyle: 'short', timeStyle: 'short' });
+    } catch (_) { return s; }
+  }
+  function fmtRemaining(iso) {
+    if (!iso) return '';
+    var ms = Date.parse(iso) - Date.now();
+    if (ms <= 0) return 'انتهى';
+    var mins = Math.ceil(ms / 60000);
+    if (mins < 60) return 'باقي ' + mins + ' د';
+    var hours = Math.floor(mins / 60);
+    if (hours < 48) return 'باقي ' + hours + ' س';
+    var days = Math.floor(hours / 24);
+    return 'باقي ' + days + ' يوم';
+  }
+  function keyStatus(k) {
+    if (k.revoked) return 'revoked';
+    if (k.expires_at && Date.parse(k.expires_at) < Date.now()) return 'expired';
+    return 'active';
+  }
+
+  function setLoggedIn(yes) {
+    $('loginCard').classList.toggle('hidden', yes);
+    $('app').classList.toggle('hidden', !yes);
+    $('logoutBtn').classList.toggle('hidden', !yes);
+  }
+
+  function login() {
+    var pw = $('password').value;
+    if (!pw) { toast('أدخل كلمة السر', true); return; }
+    $('loginBtn').disabled = true;
+    api('/api/admin/login', { method: 'POST', body: { password: pw } }).then(function (d) {
+      csrf = d.csrf || '';
+      $('password').value = '';
+      setLoggedIn(true);
+      refresh();
+    }).catch(function (e) {
+      if (e.status === 429) toast('محاولات كثيرة، انتظر قليلاً', true);
+      else toast('كلمة السر غير صحيحة', true);
+    }).finally(function () { $('loginBtn').disabled = false; });
+  }
+
+  function renderStats(st) {
+    st = st || {};
+    $('statActive').textContent = st.active || 0;
+    $('statDevices').textContent = st.devices || 0;
+    $('statExpired').textContent = st.expired || 0;
+    $('statRevoked').textContent = st.revoked || 0;
+  }
+
+  function renderState(s) {
+    var box = $('statusBox');
+    var title = $('statusTitle');
+    var desc = $('statusDesc');
+    var btn = $('toggleBtn');
+    box.className = 'status-box ' + (s.enabled ? 'on' : 'off');
+    if (s.enabled) {
+      title.textContent = 'التطبيق يعمل';
+      desc.textContent = 'التفعيل مفتوح والأجهزة ذات المفاتيح الصالحة تستطيع الدخول.';
+      btn.textContent = 'إيقاف التطبيق';
+      btn.className = 'full btn-red';
+    } else {
+      title.textContent = 'التطبيق متوقف';
+      desc.textContent = 'كل الأجهزة ممنوعة من الدخول — حتى لو حاول أحد تجاوز الحماية.';
+      btn.textContent = 'تشغيل التطبيق';
+      btn.className = 'full btn-green';
+    }
+    btn.disabled = false;
+    btn.dataset.enabled = s.enabled ? '1' : '0';
+    renderStats(s.stats || {});
+    allKeys = s.keys || [];
+    renderFilteredKeys();
+  }
+
+  function renderFilteredKeys() {
+    var q = ($('searchKeys').value || '').trim().toLowerCase();
+    var f = $('filterStatus').value || 'all';
+    var list = allKeys.filter(function (k) {
+      if (f !== 'all' && keyStatus(k) !== f) return false;
+      if (!q) return true;
+      var hay = ((k.label || '') + ' ' + (k.masked || '') + ' ' + (k.id || '')).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+    renderKeys(list);
+  }
+
+  function renderKeys(keys) {
+    var list = $('keyList');
+    list.innerHTML = '';
+    var none = $('emptyKeys');
+    none.classList.toggle('hidden', keys.length > 0);
+    if (!keys.length && allKeys.length) none.textContent = 'لا توجد نتائج مطابقة.';
+    else none.textContent = 'لا توجد مفاتيح بعد.';
+    keys.forEach(function (k) {
+      var st = keyStatus(k);
+      var stLabel = st === 'active' ? 'نشط' : (st === 'revoked' ? 'ملغى' : 'منتهي');
+      var maxDev = typeof k.max_devices === 'number' ? k.max_devices : (k.bind_hwid ? 1 : 0);
+      var hwids = Array.isArray(k.hwids) ? k.hwids : (k.hwid ? [k.hwid] : []);
+      var div = document.createElement('div');
+      div.className = 'key-item';
+      var html = '<div class="key-top"><span class="mono">' + esc(k.masked) + '</span>' +
+        '<span class="badge ' + st + '">' + stLabel + '</span></div>';
+      html += '<div class="meta">';
+      if (k.label) html += 'ملاحظة: ' + esc(k.label) + '<br>';
+      html += 'أُنشئ: ' + esc(fmtDate(k.created_at));
+      if (k.expires_at) html += ' • ينتهي: ' + esc(fmtDate(k.expires_at)) + ' (' + esc(fmtRemaining(k.expires_at)) + ')';
+      else html += ' • دائم';
+      html += '<br>';
+      if (maxDev > 0) {
+        html += 'الأجهزة: ' + hwids.length + ' / ' + maxDev;
+        if (hwids.length) {
+          html += ' — ' + hwids.map(function (h) { return '<span class="dev">' + esc(h) + '</span>'; }).join('، ');
+        } else {
+          html += ' (غير مربوط بعد)';
+        }
+      } else {
+        html += 'الأجهزة: بلا حد';
+      }
+      if (k.check_count) html += ' • استخدامات: ' + esc(k.check_count);
+      if (k.last_check_at) html += ' • آخر فحص: ' + esc(fmtDate(k.last_check_at));
+      html += '</div><div class="actions">';
+      if (!k.revoked) {
+        html += '<button class="btn-sm btn-red" data-act="revoke" data-id="' + esc(k.id) + '">إلغاء</button>';
+      } else {
+        html += '<button class="btn-sm btn-green" data-act="restore" data-id="' + esc(k.id) + '">استرجاع</button>';
+      }
+      if (k.expires_at && !k.revoked) {
+        html += '<button class="btn-sm btn-ghost" data-act="extend" data-id="' + esc(k.id) + '">تمديد</button>';
+      }
+      if (hwids.length) {
+        html += '<button class="btn-sm btn-ghost" data-act="unbind" data-id="' + esc(k.id) + '">فك ربط الأجهزة</button>';
+      }
+      html += '<button class="btn-sm btn-ghost" data-act="delete" data-id="' + esc(k.id) + '">حذف</button>';
+      html += '</div>';
+      div.innerHTML = html;
+      list.appendChild(div);
+    });
+  }
+
+  function refresh() {
+    api('/api/admin/state').then(function (s) {
+      if (s.csrf) csrf = s.csrf;
+      setLoggedIn(true);
+      renderState(s);
+    }).catch(function (e) {
+      if (e.status === 401) { setLoggedIn(false); }
+      else toast('تعذر جلب الحالة', true);
+    });
+  }
+
+  function toggle() {
+    var btn = $('toggleBtn');
+    var cur = btn.dataset.enabled === '1';
+    var next = !cur;
+    if (!next) {
+      if (!confirm('إيقاف التطبيق لكل الأجهزة؟')) return;
+    }
+    btn.disabled = true;
+    api('/api/admin/toggle', { method: 'POST', body: { enabled: next } }).then(function (d) {
+      toast(d.enabled ? 'تم تشغيل التطبيق' : 'تم إيقاف التطبيق');
+      refresh();
+    }).catch(function () { toast('تعذر التبديل', true); btn.disabled = false; });
+  }
+
+  function genKeys() {
+    var count = parseInt($('keyCount').value || '1', 10);
+    var dur = parseInt($('keyDuration').value || '0', 10);
+    var unit = $('keyUnit').value;
+    var maxDev = parseInt($('maxDevices').value || '0', 10);
+    if (!count || count < 1) count = 1;
+    if (count > 50) count = 50;
+    if (!dur || dur < 0) dur = 0;
+    if (isNaN(maxDev) || maxDev < 0) maxDev = 0;
+    if (maxDev > 100) maxDev = 100;
+    $('genBtn').disabled = true;
+    api('/api/admin/keys', {
+      method: 'POST',
+      body: {
+        count: count,
+        label: $('keyLabel').value || '',
+        expires_value: dur,
+        expires_unit: unit,
+        max_devices: maxDev
+      }
+    }).then(function (d) {
+      newKeys = (d.keys || []).map(function (x) { return x.key; });
+      $('newKeysBox').textContent = newKeys.join('\n');
+      $('newKeysBox').classList.remove('hidden');
+      $('copyNewBtn').classList.remove('hidden');
+      $('keyLabel').value = '';
+      toast('تم توليد ' + newKeys.length + ' مفتاح');
+      refresh();
+    }).catch(function () { toast('تعذر التوليد', true); }).finally(function () { $('genBtn').disabled = false; });
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+    }
+    fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+  }
+
+  function keyAction(act, id) {
+    if (act === 'delete' && !confirm('حذف هذا المفتاح نهائياً؟')) return;
+    if (act === 'unbind' && !confirm('فك ربط كل الأجهزة عن هذا المفتاح؟')) return;
+    if (act === 'extend') {
+      var hours = prompt('تمديد المفتاح بعدد الساعات (مثال: 24):', '24');
+      if (hours === null) return;
+      hours = parseInt(hours, 10);
+      if (!hours || hours <= 0) { toast('أدخل عدد ساعات صحيح', true); return; }
+      api('/api/admin/keys/' + id + '/extend', { method: 'POST', body: { hours: hours } }).then(function () {
+        toast('تم تمديد المفتاح');
+        refresh();
+      }).catch(function () { toast('تعذر التمديد', true); });
+      return;
+    }
+    var opts = { method: act === 'delete' ? 'DELETE' : 'POST' };
+    var path = '/api/admin/keys/' + id + (act === 'delete' ? '' : '/' + act);
+    api(path, opts).then(function () {
+      toast('تم');
+      refresh();
+    }).catch(function () { toast('تعذر تنفيذ العملية', true); });
+  }
+
+  function clearPresetActive() {
+    var chips = document.querySelectorAll('#durationPresets .chip');
+    for (var i = 0; i < chips.length; i++) chips[i].classList.remove('active');
+  }
+
+  $('loginBtn').addEventListener('click', login);
+  $('password').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+  $('logoutBtn').addEventListener('click', function () {
+    api('/api/admin/logout', { method: 'POST' }).then(function () {
+      csrf = ''; setLoggedIn(false); toast('تم تسجيل الخروج');
+    }).catch(function () { setLoggedIn(false); });
+  });
+  $('toggleBtn').addEventListener('click', toggle);
+  $('genBtn').addEventListener('click', genKeys);
+  $('copyNewBtn').addEventListener('click', function () {
+    if (!newKeys.length) return;
+    copyText(newKeys.join('\n'));
+    toast('تم نسخ المفاتيح');
+  });
+  $('keyList').addEventListener('click', function (e) {
+    var t = e.target;
+    if (t && t.dataset && t.dataset.act) keyAction(t.dataset.act, t.dataset.id);
+  });
+  $('searchKeys').addEventListener('input', renderFilteredKeys);
+  $('filterStatus').addEventListener('change', renderFilteredKeys);
+  $('keyDuration').addEventListener('input', clearPresetActive);
+  $('keyUnit').addEventListener('change', clearPresetActive);
+  $('durationPresets').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.dataset || t.dataset.value === undefined) return;
+    clearPresetActive();
+    t.classList.add('active');
+    $('keyDuration').value = t.dataset.value;
+    $('keyUnit').value = t.dataset.unit;
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>
