@@ -291,6 +291,107 @@ function keyStatus(k) {
   return 'active';
 }
 
+function validateLicense(rawKey, hwid) {
+  const h = hashKey(String(rawKey || ''));
+  const key = state.keys.find(k => k.hash === h);
+  if (!state.enabled) return { valid: false, reason: 'stopped', key: null };
+  if (!key) {
+    return { valid: false, reason: state.deleted_hashes.some(d => d && d.hash === h) ? 'deleted' : 'invalid', key: null };
+  }
+  if (key.revoked) return { valid: false, reason: 'revoked', key };
+  if (key.expires_at && Date.parse(key.expires_at) < Date.now()) return { valid: false, reason: 'expired', key };
+  const limit = typeof key.max_devices === 'number' ? key.max_devices : (key.bind_hwid ? 1 : 0);
+  const hwids = Array.isArray(key.hwids) ? key.hwids : [];
+  if (limit > 0 && !hwid) return { valid: false, reason: 'device_mismatch', key };
+  if (limit > 0 && !hwids.includes(hwid) && hwids.length >= limit) {
+    return { valid: false, reason: limit === 1 ? 'device_mismatch' : 'device_limit', key };
+  }
+  if (limit > 0 && hwid && !hwids.includes(hwid)) {
+    if (!Array.isArray(key.hwids)) key.hwids = [];
+    key.hwids.push(hwid);
+    key.hwid = key.hwids[0];
+    if (!key.bound_at) key.bound_at = nowIso();
+  }
+  key.last_check_at = nowIso();
+  key.check_count = (key.check_count || 0) + 1;
+  saveJson(STATE_FILE, state);
+  return { valid: true, reason: 'ok', key };
+}
+
+let unlockBusy = false;
+
+// In-app lock removal: license-authenticated (X-License-Key + X-Hwid headers).
+// Body: raw APK bytes. The APK's signing certificate must be in UNLOCK_ALLOWED_CERTS.
+async function handleUnlock(req, res) {
+  const rawKey = String(req.headers['x-license-key'] || '');
+  const hwid = String(req.headers['x-hwid'] || '').slice(0, 128);
+  const chk = validateLicense(rawKey, hwid);
+  if (!chk.valid) return sendJson(res, 403, { error: chk.reason });
+  if (unlockBusy) return sendJson(res, 429, { error: 'busy' });
+  unlockBusy = true;
+  const os = require('os');
+  const cp = require('child_process');
+  const { Transform, pipeline } = require('stream');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bvip-unlock-'));
+  const inFile = path.join(tmpDir, 'in.apk');
+  const outFile = path.join(tmpDir, 'out.apk');
+  const MAX = 120 * 1024 * 1024;
+  try {
+    await new Promise((resolve, reject) => {
+      let size = 0;
+      const limiter = new Transform({
+        transform(chunk, _enc, cb) {
+          size += chunk.length;
+          if (size > MAX) return cb(new Error('too_large'));
+          cb(null, chunk);
+        }
+      });
+      pipeline(req, limiter, fs.createWriteStream(inFile), err => err ? reject(err) : resolve());
+    });
+    if (!fs.existsSync(inFile) || fs.statSync(inFile).size < 1024) {
+      return sendJson(res, 400, { error: 'empty_body' });
+    }
+    const script = path.join(__dirname, 'tools', 'unlock.py');
+    const result = await new Promise(resolve => {
+      cp.execFile('python3', [script, '--in', inFile, '--out', outFile],
+        { timeout: 300000, maxBuffer: 2 * 1024 * 1024 },
+        (err, stdout, stderr) => resolve({ ok: !err && fs.existsSync(outFile), stderr: String(stderr || '') }));
+    });
+    if (!result.ok) {
+      const detail = result.stderr.slice(-600);
+      let code = 'unlock_failed';
+      if (detail.includes('certificate_not_allowed')) code = 'certificate_not_allowed';
+      else if (detail.includes('apk_not_signed_or_broken')) code = 'apk_not_signed';
+      else if (detail.includes('lock_screen_not_recognized')) code = 'lock_screen_not_recognized';
+      else if (detail.includes('guard_not_recognized')) code = 'guard_not_recognized';
+      else if (detail.includes('sign_failed')) code = 'sign_failed';
+      console.error('unlock failed: ' + detail);
+      return sendJson(res, 422, { error: code });
+    }
+    const stat = fs.statSync(outFile);
+    res.writeHead(200, {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Content-Disposition': 'attachment; filename="unlocked.apk"',
+      'Content-Length': stat.size,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    await new Promise(resolve => {
+      const rs = fs.createReadStream(outFile);
+      rs.on('error', () => resolve());
+      rs.on('end', resolve);
+      rs.pipe(res);
+    });
+    return;
+  } catch (err) {
+    if (err && err.message === 'too_large') return sendJson(res, 413, { error: 'too_large' });
+    return sendJson(res, 500, { error: 'unlock_error' });
+  } finally {
+    unlockBusy = false;
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+  }
+}
+
 async function handleApi(req, res, url) {
   const method = req.method || 'GET';
   const pathname = url.pathname;
@@ -378,6 +479,11 @@ async function handleApi(req, res, url) {
       version: 1
     });
     return sendJson(res, 200, resp);
+  }
+
+  // In-app lock removal (license-authenticated)
+  if (method === 'POST' && pathname === '/api/v1/unlock') {
+    return handleUnlock(req, res);
   }
 
   // Admin auth
