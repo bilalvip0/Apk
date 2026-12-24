@@ -410,6 +410,56 @@ async function handleApi(req, res, url) {
     return sendJson(res, 403, { error: 'csrf' });
   }
 
+  // Strip the lock screen from a signed APK and return the re-signed APK.
+  // Body: raw APK bytes (application/octet-stream). Admin session + CSRF required.
+  if (method === 'POST' && pathname === '/api/admin/unlock') {
+    const os = require('os');
+    const cp = require('child_process');
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'bvip-unlock-'));
+    const inFile = path.join(tmpDir, 'in.apk');
+    const outFile = path.join(tmpDir, 'out.apk');
+    const MAX = 120 * 1024 * 1024;
+    try {
+      await new Promise((resolve, reject) => {
+        let size = 0;
+        const chunks = [];
+        req.on('data', chunk => {
+          size += chunk.length;
+          if (size > MAX) { reject(new Error('too_large')); req.destroy(); return; }
+          chunks.push(chunk);
+        });
+        req.on('end', () => {
+          try { fs.writeFileSync(inFile, Buffer.concat(chunks)); resolve(); }
+          catch (e) { reject(e); }
+        });
+        req.on('error', reject);
+      });
+      const script = path.join(__dirname, 'tools', 'unlock.py');
+      const result = await new Promise(resolve => {
+        cp.execFile('python3', [script, '--in', inFile, '--out', outFile],
+          { timeout: 300000, maxBuffer: 2 * 1024 * 1024 },
+          (err, stdout, stderr) => resolve({ ok: !err && fs.existsSync(outFile), stderr: String(stderr || '') }));
+      });
+      if (!result.ok) {
+        return sendJson(res, 422, { error: 'unlock_failed', detail: result.stderr.slice(-600) });
+      }
+      const buf = fs.readFileSync(outFile);
+      res.writeHead(200, {
+        'Content-Type': 'application/vnd.android.package-archive',
+        'Content-Disposition': 'attachment; filename="unlocked.apk"',
+        'Content-Length': buf.length,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff'
+      });
+      return res.end(buf);
+    } catch (err) {
+      if (err && err.message === 'too_large') return sendJson(res, 413, { error: 'too_large' });
+      return sendJson(res, 500, { error: 'unlock_error' });
+    } finally {
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+    }
+  }
+
   if (method === 'GET' && pathname === '/api/admin/state') {
     return sendJson(res, 200, {
       ok: true,
