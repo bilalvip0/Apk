@@ -21,6 +21,23 @@ const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
+// Optional bootstrap from environment (for hosts without pre-populated data dir).
+// Files already present in DATA_DIR are never overwritten.
+function bootstrapFromEnv(envName, file) {
+  const b64 = process.env[envName];
+  if (!b64) return;
+  try {
+    if (!fs.existsSync(file)) fs.writeFileSync(file, Buffer.from(b64, 'base64'), { mode: 0o600 });
+  } catch (e) { console.error('bootstrap ' + envName + ' failed: ' + e.message); }
+}
+bootstrapFromEnv('SIGNING_JSON_B64', SIGN_FILE);
+bootstrapFromEnv('STATE_JSON_B64', STATE_FILE);
+const KS_FILE = path.join(DATA_DIR, 'bilal-vip-release.jks');
+bootstrapFromEnv('UNLOCK_KEYSTORE_B64', KS_FILE);
+if (process.env.UNLOCK_KEYSTORE_B64 && (!process.env.UNLOCK_KEYSTORE || !fs.existsSync(process.env.UNLOCK_KEYSTORE))) {
+  process.env.UNLOCK_KEYSTORE = KS_FILE;
+}
+
 if (!ADMIN_PASSWORD || ADMIN_PASSWORD.length < 8) {
   console.error('ADMIN_PASSWORD env var is required (min 8 chars)');
   process.exit(1);
